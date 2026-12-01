@@ -22,12 +22,23 @@ document.getElementById('keys').addEventListener('click', (e) => {
 });
 
 chrome.commands.getAll((cmds) => {
-  for (const c of cmds) {
-    const k = document.querySelector(`kbd[data-cmd="${c.name}"]`);
-    if (!k) continue;
-    if (c.shortcut) k.textContent = c.shortcut; else k.remove();
-  }
+  const keys = Object.fromEntries(cmds.map((c) => [c.name, c.shortcut]));
+  document.querySelectorAll('kbd[data-cmd]').forEach((k) => {
+    if (keys[k.dataset.cmd]) k.textContent = keys[k.dataset.cmd]; else k.remove();
+  });
 });
+
+// The popup is read from disk every time, but the background and content scripts only
+// change after the extension is reloaded. Warn when the files on disk are newer.
+fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })
+  .then((r) => r.json())
+  .then((disk) => {
+    if (disk.version === chrome.runtime.getManifest().version) return;
+    document.getElementById('stale').hidden = false;
+    document.querySelectorAll('[data-mode]').forEach((b) => { b.disabled = true; });
+  })
+  .catch(() => {});
+document.getElementById('reload').addEventListener('click', () => chrome.runtime.reload());
 
 const xToggle = document.getElementById('xCarousel');
 chrome.storage.sync.get({ xCarousel: true }, (v) => { xToggle.checked = v.xCarousel !== false; });

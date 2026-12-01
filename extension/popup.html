@@ -29,11 +29,23 @@ hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 .opt span{display:grid}
 .opt small{color:var(--muted);font-size:11.5px}
 footer{padding:0 16px 12px;color:var(--muted);font-size:11px}
+kbd:empty{display:none}
+[hidden]{display:none!important}
+button[disabled]{opacity:.4;cursor:not-allowed}
+.stale{margin:0 10px 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--cut);display:grid;gap:6px}
+.stale p{margin:0;font-weight:700}
+.stale small{color:var(--muted);font-size:11.5px}
+.stale .reload{display:inline-block;width:auto;justify-self:start;padding:5px 14px;border-radius:999px;background:var(--cut);color:#fff;font-weight:700}
 footer a{color:inherit}
 </style>
 </head>
 <body>
 <header><img src="icons/icon32.png" alt=""><b>Swipe Shot</b></header>
+<div class="stale" id="stale" hidden>
+  <p>新しいバージョンのファイルがあります。拡張機能を再読み込みすると使えるようになります。</p>
+  <button class="reload" id="reload" type="button">再読み込みする</button>
+  <small>そのあと、撮影したいタブも更新してください。</small>
+</div>
 <main>
   <button class="main" data-mode="pano" type="button">
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1.5" y="5" width="19" height="12" rx="2"/><path d="M7 11h8m-3-3 3 3-3 3"/></svg>

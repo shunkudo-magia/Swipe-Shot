@@ -3,8 +3,11 @@
 // It does not depend on X's class names: inside each <article> it looks for the
 // nearest ancestor of the media that overflows horizontally and holds 2+ items.
 (() => {
-  if (window.__ssXCarousel) return;
-  window.__ssXCarousel = true;
+  // After the extension is reloaded, a script left over from the old version is orphaned
+  // (its chrome.runtime is gone). Only skip injection when the existing copy still works.
+  const alive = () => { try { return !!chrome.runtime.id; } catch (_) { return false; } };
+  if (window.__ssXCarousel && window.__ssXCarousel()) return;
+  window.__ssXCarousel = alive;
 
   const MEDIA = '[data-testid="tweetPhoto"], img[src*="twimg.com/media"], video';
   let enabled = true;

@@ -1,8 +1,11 @@
 // Injected on demand. Draws the selection overlay, scrolls the page (or an inner
 // scroll panel) frame by frame, and hides fixed/sticky bars after the first frame.
 (() => {
-  if (window.__swipeShotLoaded) return;
-  window.__swipeShotLoaded = true;
+  // After the extension is reloaded, a script left over from the old version is orphaned
+  // (its chrome.runtime is gone). Only skip injection when the existing copy still works.
+  const alive = () => { try { return !!chrome.runtime.id; } catch (_) { return false; } };
+  if (window.__swipeShotLoaded && window.__swipeShotLoaded()) return;
+  window.__swipeShotLoaded = alive;
 
   let host = null, root = null, progress = null;
   let target = window;
