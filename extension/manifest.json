@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Swipe Shot",
+  "version": "0.1.0",
+  "description": "スクロールしながらスクショを撮って、Xの横スワイプ表示用に切り分ける。",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "Swipe Shot",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "scripting", "downloads", "unlimitedStorage"],
+  "commands": {
+    "scroll-capture": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "範囲を選んでスクロール撮影"
+    },
+    "region-capture": {
+      "suggested_key": { "default": "Alt+Shift+A" },
+      "description": "範囲を選んで撮影"
+    }
+  }
+}
