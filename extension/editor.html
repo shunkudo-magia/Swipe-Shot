@@ -147,6 +147,9 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
 .out .bar div{display:flex;gap:4px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
 
+.panowrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
+.panowrap img{display:block;height:min(340px,45vh);width:auto;max-width:none}
+#panoPanel .actions{margin-top:12px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13px;box-shadow:var(--shadow);z-index:20;max-width:calc(100% - 32px)}
 @media (prefers-reduced-motion:no-preference){.track{scroll-behavior:smooth}}
 </style>
@@ -163,7 +166,7 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
       <h2>素材</h2>
       <div class="drop" id="drop">
         <strong>スクショをここに貼る / ドロップ</strong>
-        <div class="keys">ツールバーの Swipe Shot か <kbd>⌥</kbd><kbd>⇧</kbd><kbd>S</kbd> で撮影。手元の画像は <kbd>⌘</kbd><kbd>V</kbd> で貼れます</div>
+        <div class="keys">ツールバーの Swipe Shot から撮影（横スワイプ撮影は <kbd>⌥</kbd><kbd>⇧</kbd><kbd>D</kbd>）。手元の画像は <kbd>⌘</kbd><kbd>V</kbd> で貼れます</div>
         <button class="btn" id="pick" type="button">ファイルを選ぶ</button>
         <input type="file" id="file" accept="image/*" multiple hidden>
       </div>
@@ -254,6 +257,16 @@ input[type=color]{width:34px;height:28px;border:1px solid var(--line);border-rad
   </section>
 
   <section class="stack" aria-label="プレビュー" style="min-width:0">
+    <div class="panel" id="panoPanel" hidden>
+      <h2>できあがったパノラマ</h2>
+      <div class="panowrap"><img id="panoImg" alt="つなげた横長の画像"></div>
+      <div class="actions">
+        <button class="btn primary" id="panoSave" type="button">パノラマ画像を保存</button>
+        <button class="btn" id="panoCopy" type="button">コピー</button>
+        <span class="hint" id="panoMeta"></span>
+      </div>
+      <p class="hint">このまま1枚で使うことも、下で切り分けて横スワイプ用の複数枚にすることもできます。</p>
+    </div>
     <div class="mat">
       <div class="status"><span id="meta" class="meta"></span><span>← 横にスワイプして確認 →</span></div>
       <article class="post" aria-label="投稿のプレビュー">

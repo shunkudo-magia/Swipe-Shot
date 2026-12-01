@@ -35,7 +35,11 @@ footer a{color:inherit}
 <body>
 <header><img src="icons/icon32.png" alt=""><b>Swipe Shot</b></header>
 <main>
-  <button class="main" data-mode="scroll" type="button">
+  <button class="main" data-mode="pano" type="button">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1.5" y="5" width="19" height="12" rx="2"/><path d="M7 11h8m-3-3 3 3-3 3"/></svg>
+    <b>範囲を選んで横スワイプ撮影</b><small>自分で横に送って「ここまで」でパノラマに</small><kbd data-cmd="pano-capture"></kbd>
+  </button>
+  <button data-mode="scroll" type="button">
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="1.5" width="12" height="19" rx="2"/><path d="M11 7v8m-3-3 3 3 3-3"/></svg>
     <b>範囲を選んでスクロール撮影</b><small>長いスレッドやチャットを1本に</small><kbd data-cmd="scroll-capture"></kbd>
   </button>

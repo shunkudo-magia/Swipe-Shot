@@ -360,8 +360,36 @@ async function makeSample(){
 }
 
 /* ---------- stitch captured frames ---------- */
+// Horizontal swipe capture: lay each frame's selection side by side at its scroll position.
+async function stitchPano(job, bms){
+  const r = job.selRel;
+  const fs = job.frames.map((f, i) => ({...f, bm: bms[i]})).sort((a, b) => a.scroll - b.scroll);
+  const minS = fs[0].scroll, maxS = fs[fs.length - 1].scroll;
+  const wCss = maxS - minS + r.w, hCss = r.h;
+  let k = fs[0].bm.width / fs[0].vw;
+  const LIMIT = 32000;
+  if (wCss * k > LIMIT) k = LIMIT / wCss;
+  const c = newCanvas(Math.max(1, Math.round(wCss * k)), Math.max(1, Math.round(hCss * k)));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
+  let gaps = 0;
+  fs.forEach((f, i) => {
+    if (i && f.scroll - fs[i - 1].scroll > r.w + 1) gaps++;
+    const s = f.bm.width / f.vw;
+    x.drawImage(f.bm, (f.boxLeft + r.l) * s, (f.boxTop + r.t) * s, r.w * s, r.h * s,
+      Math.round((f.scroll - minS) * k), 0, Math.round(r.w * k), c.height);
+  });
+  return {c, gaps};
+}
+
 async function stitch(job){
   const bms = await Promise.all(job.frames.map(f => createImageBitmap(f.blob)));
+  if (job.mode === 'pano') {
+    const {c, gaps} = await stitchPano(job, bms);
+    bms.forEach(b => b.close && b.close());
+    const blob = await toBlob(c); const {im, url} = await loadImg(blob);
+    return {blob, gaps, src: {id: ++seq, name: job.title || 'パノラマ', img: im, w: c.width, h: c.height, url, sample: false}};
+  }
   const f0 = job.frames[0], last = job.frames[job.frames.length - 1], sel = job.sel;
   const bandH = f => f.band.bottom - f.band.top;
   const start = f0.scroll + (sel.top - f0.band.top);
@@ -395,13 +423,23 @@ syncUI();
     try {
       const job = await SSDB.get(id);
       if (!job) throw new Error('missing');
-      const {blob, src} = await stitch(job);
+      const {blob, src, gaps} = await stitch(job);
+      const isPano = job.mode === 'pano';
       captured = blob; $('#saveSrc').hidden = false;
       sources.push(src);
-      const mode = src.h / src.w > 1.6 ? 'v' : 'fit';
+      const mode = isPano ? 'h' : src.h / src.w > 1.6 ? 'v' : 'fit';
       Object.assign(state, {mode, pad: PAD_BY_MODE[mode]}); syncUI();
       const info = $('#capInfo'); info.hidden = false;
-      info.textContent = `撮影元：${job.title || job.url}（${job.frames.length}コマをつなげて ${src.w}×${src.h}px）`;
+      info.textContent = `撮影元：${job.title || job.url}（${job.frames.length}コマを${isPano ? '横に' : ''}つなげて ${src.w}×${src.h}px）`;
+      if (isPano) {
+        $('#saveSrc').hidden = true;
+        $('#panoPanel').hidden = false;
+        $('#panoImg').src = src.url;
+        $('#panoMeta').textContent = `${src.w} × ${src.h}px`;
+        $('#panoSave').onclick = () => saveFile('panorama.png', blob);
+        $('#panoCopy').onclick = () => copyImg(blob);
+        if (gaps) toast(`${gaps}か所、撮れていない隙間があります（白い部分）。ゆっくり1枚ずつ送ると埋まります`);
+      }
       document.title = `Swipe Shot – ${job.title || '撮影'}`;
     } catch(e) { toast('撮影データが見つかりませんでした。もう一度撮影してください'); }
   }

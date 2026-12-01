@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Swipe Shot",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "スクロールしながらスクショを撮って、Xの横スワイプ表示用に切り分ける。",
   "icons": {
     "16": "icons/icon16.png",
@@ -28,6 +28,12 @@
     "unlimitedStorage"
   ],
   "commands": {
+    "pano-capture": {
+      "suggested_key": {
+        "default": "Alt+Shift+D"
+      },
+      "description": "範囲を選んで横スワイプ撮影（パノラマ）"
+    },
     "scroll-capture": {
       "suggested_key": {
         "default": "Alt+Shift+S"

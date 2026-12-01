@@ -18,6 +18,7 @@ const SSDB = (() => {
   return {
     put: (job) => run('readwrite', (st) => st.put(job)),
     get: (id) => run('readonly', (st) => st.get(id)),
+    del: (id) => run('readwrite', (st) => st.delete(id)),
     // Keep only the newest `keep` captures so storage does not grow forever.
     prune: (keep = 6) => run('readwrite', (st) => {
       const req = st.getAllKeys();

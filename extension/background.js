@@ -23,13 +23,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.t === 'selected' && sender.tab) {
     run(sender.tab, msg.mode, msg.sel);
   }
+  const pano = sender.tab && PANO[msg.t];
+  if (pano) {
+    pano(sender.tab, msg).then(sendResponse, (e) => sendResponse({ error: friendly(e) }));
+    return true;
+  }
   return false;
 });
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (!tab) [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab) return;
-  const mode = command === 'scroll-capture' ? 'scroll' : 'region';
+  const mode = { 'scroll-capture': 'scroll', 'region-capture': 'region', 'pano-capture': 'pano' }[command] || 'region';
   begin(mode, tab.id).catch(() => {
     chrome.action.setBadgeBackgroundColor({ color: '#e0563b', tabId: tab.id });
     chrome.action.setBadgeText({ text: '!', tabId: tab.id });
@@ -41,7 +46,7 @@ async function begin(mode, tabId) {
   if (busy.has(tabId)) return { ok: false, error: 'このタブはいま撮影中です。' };
   const tab = await chrome.tabs.get(tabId);
   await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
-  if (mode === 'scroll' || mode === 'region') {
+  if (mode === 'scroll' || mode === 'region' || mode === 'pano') {
     await chrome.tabs.sendMessage(tabId, { t: 'select', mode });
   } else {
     run(tab, mode, null);
@@ -96,3 +101,37 @@ async function run(tab, mode, sel) {
     busy.delete(tabId);
   }
 }
+
+/* ---------- horizontal swipe capture (panorama) ----------
+   The content script drives it: one grab per settled swipe. Frames go straight
+   into IndexedDB so nothing is lost if the service worker sleeps in between. */
+const PANO = {
+  async panoBegin(tab, msg) {
+    const id = String(Date.now());
+    await SSDB.put({ id, created: Date.now(), title: tab.title || '', url: tab.url || '', mode: 'pano', selRel: msg.selRel, frames: [] });
+    return { id };
+  },
+  async panoGrab(tab, msg) {
+    const now = await chrome.tabs.get(tab.id);
+    if (!now.active) throw new Error('撮影中にタブが切り替わったので止めました。');
+    let blob;
+    try { blob = await capture(tab.windowId); }
+    catch (e) { throw new Error('撮影の許可が切れました。ツールバーの Swipe Shot からもう一度始めてください。'); }
+    const job = await SSDB.get(msg.jobId);
+    if (!job) throw new Error('撮影データが見つかりません。');
+    job.frames.push({ blob, ...msg.frame });
+    await SSDB.put(job);
+    return { n: job.frames.length };
+  },
+  async panoDone(tab, msg) {
+    const job = await SSDB.get(msg.jobId);
+    if (!job || !job.frames.length) throw new Error('撮影したコマがありません。');
+    await SSDB.prune(6);
+    await chrome.tabs.create({ url: chrome.runtime.getURL('editor.html?job=' + job.id), index: tab.index + 1, openerTabId: tab.id });
+    return { ok: true };
+  },
+  async panoCancel(tab, msg) {
+    await SSDB.del(msg.jobId);
+    return { ok: true };
+  },
+};
