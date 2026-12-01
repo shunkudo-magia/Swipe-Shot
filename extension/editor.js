@@ -158,9 +158,39 @@ function updateDots(){
   const d = $('#dots'); d.textContent = ''; const ci = curIndex();
   outputs.forEach((_, i) => { const e = document.createElement('i'); if (i === ci) e.className = 'on'; d.appendChild(e); });
 }
-function go(dir){ const tr = $('#track'); const i = Math.max(0, Math.min(outputs.length - 1, curIndex() + dir)); tr.children[i]?.scrollIntoView({block: 'nearest', inline: 'start'}); }
+function goTo(i){ const tr = $('#track'); i = Math.max(0, Math.min(outputs.length - 1, i)); tr.children[i]?.scrollIntoView({block: 'nearest', inline: 'start'}); }
+function go(dir){ goTo(curIndex() + dir); }
 $('#track').addEventListener('scroll', () => { cancelAnimationFrame(updateDots.r); updateDots.r = requestAnimationFrame(updateDots); }, {passive: true});
 $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
+/* Mouse support: click-drag swipes like a phone, and a vertical wheel pages sideways. */
+(() => {
+  const tr = $('#track'); let drag = null, wheelLock = 0;
+  const step = () => { const c = tr.children[0]; return c ? c.getBoundingClientRect().width + 8 : 1; };
+  tr.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    e.preventDefault();
+    drag = {x: e.clientX, left: tr.scrollLeft, start: curIndex()};
+    tr.setPointerCapture(e.pointerId); tr.classList.add('dragging');
+  });
+  tr.addEventListener('pointermove', e => { if (drag) tr.scrollLeft = drag.left - (e.clientX - drag.x); });
+  const end = e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, from = drag.start; drag = null;
+    tr.classList.remove('dragging');
+    const s = step(), pos = tr.scrollLeft / s;
+    goTo(Math.abs(dx) > 40 ? (dx < 0 ? Math.max(from + 1, Math.ceil(pos - 0.2)) : Math.min(from - 1, Math.floor(pos + 0.2))) : Math.round(pos));
+  };
+  tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
+  tr.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;           // trackpad sideways swipe scrolls natively
+    const max = tr.scrollWidth - tr.clientWidth; if (max <= 0) return;
+    const dir = e.deltaY > 0 ? 1 : -1;
+    if ((dir < 0 && tr.scrollLeft <= 1) || (dir > 0 && tr.scrollLeft >= max - 1)) return; // let the page scroll at the ends
+    e.preventDefault();
+    const now = Date.now(); if (now - wheelLock < 350) return; wheelLock = now;
+    go(dir);
+  }, {passive: false});
+})();
 document.addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft') { go(-1); e.preventDefault(); }
