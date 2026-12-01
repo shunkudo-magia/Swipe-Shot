@@ -28,3 +28,7 @@ chrome.commands.getAll((cmds) => {
     if (c.shortcut) k.textContent = c.shortcut; else k.remove();
   }
 });
+
+const xToggle = document.getElementById('xCarousel');
+chrome.storage.sync.get({ xCarousel: true }, (v) => { xToggle.checked = v.xCarousel !== false; });
+xToggle.addEventListener('change', () => chrome.storage.sync.set({ xCarousel: xToggle.checked }));
